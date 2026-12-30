@@ -129,7 +129,7 @@ mark{background:none;color:var(--acc);font-weight:700}
     <label class="fld"><span>FIL Item No. (tên model) *</span><input id="fM" required maxlength="120"></label>
     <label class="fld"><span>Màu hoàn thiện / Spec (Finished)</span><input id="fF" maxlength="120"></label>
     <label class="fld"><span>Description (mô tả / ghi chú)</span><textarea id="fD"></textarea></label>
-    <div class="fld"><span>Picture — ảnh đầu tiên là ảnh chính. Có thể kéo thả hoặc dán (Ctrl+V) ảnh vào đây.</span>
+    <div class="fld"><span>Picture — giữ nguyên kích thước ảnh gốc (tối đa 25 MB/ảnh). Ảnh đầu tiên là ảnh chính. Có thể kéo thả hoặc dán (Ctrl+V) ảnh vào đây.</span>
       <div class="eg" id="eg"></div>
       <input type="file" id="fI" accept="image/*" multiple hidden>
     </div>
@@ -341,16 +341,9 @@ document.addEventListener('keydown',e=>{
   if($('lb').classList.contains('show')&&(e.key==='ArrowLeft'||e.key==='ArrowRight')&&lbList.length>1){lbGo(lbIdx+(e.key==='ArrowRight'?1:-1));return}
   if(e.key!=='Escape')return;lbClose();$('cf').classList.remove('show');if($('ed').classList.contains('show')&&!busy)closeEd()});
 
-/* uploads keep up to 3000 px on the long side, JPEG quality 92 — enough to read labels and texture */
-const MAX_SIDE=3000;
-async function toDataUrl(f){
-  let src;try{src=await createImageBitmap(f)}catch{src=null}
-  if(!src)return await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsDataURL(f)});
-  const k=Math.min(1,MAX_SIDE/Math.max(src.width,src.height)),c=document.createElement('canvas');
-  c.width=Math.round(src.width*k);c.height=Math.round(src.height*k);
-  const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(src,0,0,c.width,c.height);
-  return c.toDataURL('image/jpeg',.92);
-}
+/* uploads keep the ORIGINAL file — no resizing, no re-compression */
+const MAX_MB=25;
+const toDataUrl=f=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=()=>no(new Error('Không đọc được file ảnh'));r.readAsDataURL(f)});
 
 $('edF').addEventListener('submit',async e=>{
   e.preventDefault();if(busy)return;
@@ -365,7 +358,8 @@ $('edF').addEventListener('submit',async e=>{
     for(const im of edImgs){
       if(!im.file)continue;
       $('eSave').textContent='Đang tải ảnh '+(++n)+'/'+total+'…';
-      const r=await apiPost({action:'uploadImage',model,data:await toDataUrl(im.file),mime:'image/jpeg'});
+      if(im.file.size>MAX_MB*1048576)throw new Error('Ảnh “'+im.file.name+'” nặng '+(im.file.size/1048576).toFixed(1)+' MB, vượt giới hạn '+MAX_MB+' MB');
+      const r=await apiPost({action:'uploadImage',model,data:await toDataUrl(im.file),mime:im.file.type||'image/jpeg',name:im.file.name});
       im.id=r.id;URL.revokeObjectURL(im.url);delete im.file;delete im.url;
     }
     $('eSave').textContent='Đang lưu…';
