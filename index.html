@@ -115,8 +115,13 @@ mark{background:none;color:var(--acc);font-weight:700}
 .err{color:var(--acc);font-size:14px;min-height:1.2em;margin:8px 0}
 .foot{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end;margin-top:8px}
 .foot .del{margin-right:auto;color:var(--acc)}
-.lb{background:rgba(0,0,0,.88);cursor:zoom-out}
-.lb img{max-width:96vw;max-height:92vh;object-fit:contain;background:#fff;border-radius:6px}
+.lb{background:rgba(0,0,0,.92);padding:0;place-items:stretch}
+.lbv{overflow:auto;width:100vw;height:100vh;display:grid;place-items:center;cursor:zoom-in;touch-action:pan-x pan-y pinch-zoom}
+.lbv img{max-width:96vw;max-height:88vh;object-fit:contain;background:#fff;border-radius:6px;image-rendering:auto}
+.lbv.z{place-items:start;cursor:zoom-out}.lbv.z img{max-width:none;max-height:none;border-radius:0}
+.lbb{position:fixed;z-index:2;width:48px;height:48px;padding:0;border-radius:50%;background:rgba(255,255,255,.92);color:#111;border:0;font-size:22px}
+.lbx{top:12px;right:12px}.lbp{left:12px;top:50%;transform:translateY(-50%)}.lbn{right:12px;top:50%;transform:translateY(-50%)}
+.lbc{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);background:rgba(0,0,0,.7);color:#fff;font-size:13px;padding:6px 12px;border-radius:99px;white-space:nowrap;max-width:94vw;overflow:hidden;text-overflow:ellipsis}
 </style>
 <div class="ov" id="ed" role="dialog" aria-modal="true" aria-labelledby="edT"><div class="dlg">
   <h2 id="edT">Sửa model</h2>
@@ -147,7 +152,9 @@ mark{background:none;color:var(--acc);font-weight:700}
   <div class="err" id="suE" role="alert"></div>
   <div class="foot"><button type="button" id="suN">Đóng</button><button type="button" class="pri" id="suY">Lưu &amp; kết nối</button></div>
 </div></div>
-<div class="ov lb" id="lb"><img id="lbI" alt=""></div>
+<div class="ov lb" id="lb" role="dialog" aria-modal="true" aria-label="Xem ảnh lớn"><div class="lbv" id="lbV"><img id="lbI" alt=""></div>
+  <button type="button" class="lbb lbx" id="lbX" aria-label="Đóng">✕</button><button type="button" class="lbb lbp" id="lbP" aria-label="Ảnh trước">‹</button><button type="button" class="lbb lbn" id="lbN" aria-label="Ảnh sau">›</button>
+  <div class="lbc" id="lbC"></div></div>
 
 <script>
 {
@@ -158,7 +165,7 @@ const keyOf=m=>String(m||'').trim().toUpperCase();
 /* ============ DÁN LINK APPS SCRIPT VÀO ĐÂY ============
    Link Web App dạng https://script.google.com/macros/s/…/exec
    Để trống thì app sẽ hỏi link ở lần mở đầu tiên. */
-const API_URL = 'https://script.google.com/macros/s/AKfycbzsboT2m6Evr_-GHUEFlN8YlclRTp9NGGFwC7PtuMauBVqVJJrqa90smv2whxfrQmCY/exec';
+const API_URL = '';
 /* ===================================================== */
 const LS_URL='vilSampleApiUrl',LS_CACHE='vilSampleCache';
 const ls={get:k=>{try{return localStorage.getItem(k)}catch{return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch{}}};
@@ -224,7 +231,7 @@ function show(x){
   cur=x.key;
   document.querySelectorAll('.it').forEach(e=>e.classList.toggle('on',shown[+e.dataset.i]?.key===cur));
   const ims=x.images;
-  const gal=ims.length?`<div class="stage" id="stage">${ims.map((id,i)=>`<figure data-i="${i}"><img alt="Ảnh ${i+1} của model" src="${esc(img(id,1000))}"></figure>`).join('')}${ims.length>1?'<button class="nav p" type="button" aria-label="Ảnh trước">‹</button><button class="nav n" type="button" aria-label="Ảnh sau">›</button>':''}</div>${ims.length>1?`<div class="thumbs">${ims.map((id,i)=>`<button type="button" data-t="${i}" class="${i?'':'on'}" aria-label="Ảnh ${i+1}"><img alt="" src="${esc(img(id,160))}"></button>`).join('')}</div>`:''}`:'<div class="noimg">Chưa có ảnh</div>';
+  const gal=ims.length?`<div class="stage" id="stage">${ims.map((id,i)=>`<figure data-i="${i}"><img alt="Ảnh ${i+1} của model" src="${esc(img(id,1600))}"></figure>`).join('')}${ims.length>1?'<button class="nav p" type="button" aria-label="Ảnh trước">‹</button><button class="nav n" type="button" aria-label="Ảnh sau">›</button>':''}</div>${ims.length>1?`<div class="thumbs">${ims.map((id,i)=>`<button type="button" data-t="${i}" class="${i?'':'on'}" aria-label="Ảnh ${i+1}"><img alt="" src="${esc(img(id,160))}"></button>`).join('')}</div>`:''}`:'<div class="noimg">Chưa có ảnh</div>';
   const d=x.updatedAt?new Date(x.updatedAt):null,when=d&&!isNaN(d)?d.toLocaleString('vi-VN'):'';
   $('detail').innerHTML=`<div class="dg"><div class="gal">${gal}</div><div class="info">
     <h2 class="mn">${esc(x.model)}</h2>
@@ -239,7 +246,7 @@ function show(x){
     st.querySelector('.p')?.addEventListener('click',e=>{e.stopPropagation();go(-1)});
     st.querySelector('.n')?.addEventListener('click',e=>{e.stopPropagation();go(1)});
     st.addEventListener('scroll',()=>{const i=Math.round(st.scrollLeft/st.clientWidth);document.querySelectorAll('.thumbs button').forEach(b=>b.classList.toggle('on',+b.dataset.t===i))},{passive:true});
-    st.addEventListener('click',e=>{const f=e.target.closest('figure');if(f){$('lbI').src=img(ims[+f.dataset.i],2000);$('lb').classList.add('show')}});
+    st.addEventListener('click',e=>{const f=e.target.closest('figure');if(f)openLb(ims,+f.dataset.i)});
     document.querySelectorAll('.thumbs button').forEach(b=>b.addEventListener('click',()=>st.scrollTo({left:+b.dataset.t*st.clientWidth,behavior:'smooth'})));
   }
   $('edBtn').addEventListener('click',()=>openEd(x));
@@ -254,7 +261,36 @@ $('res').addEventListener('keydown',e=>{const it=e.target.closest('.it');if(!it)
   if(e.key==='Enter'||e.key===' '){e.preventDefault();show(shown[+it.dataset.i])}
   if(e.key==='ArrowDown'){e.preventDefault();it.nextElementSibling?.focus?.()}
   if(e.key==='ArrowUp'){e.preventDefault();(it.previousElementSibling||$('q')).focus()}});
-$('lb').addEventListener('click',()=>$('lb').classList.remove('show'));
+/* ---------- lightbox: full resolution, tap to zoom, drag/scroll to pan ---------- */
+let lbList=[],lbIdx=0;
+function openLb(list,i){lbList=list;$('lb').classList.add('show');lbGo(i)}
+function lbGo(i){
+  lbIdx=(i+lbList.length)%lbList.length;const v=$('lbV'),im=$('lbI');
+  v.classList.remove('z');im.style.width='';$('lbC').textContent='Đang tải ảnh gốc…';
+  $('lbP').hidden=$('lbN').hidden=lbList.length<2;
+  im.onload=()=>{const w=im.naturalWidth,h=im.naturalHeight;
+    $('lbC').textContent=(lbList.length>1?(lbIdx+1)+'/'+lbList.length+' · ':'')+'Ảnh gốc '+w+'×'+h+' px'+(Math.max(w,h)<800?' — độ phân giải thấp, nên thay ảnh rõ hơn':' · bấm vào ảnh để phóng to')};
+  im.onerror=()=>{$('lbC').textContent='Không tải được ảnh'};
+  im.src=img(lbList[lbIdx],4000);
+}
+function lbClose(){$('lb').classList.remove('show');$('lbV').classList.remove('z');$('lbI').style.width=''}
+$('lbV').addEventListener('click',e=>{
+  const v=$('lbV'),im=$('lbI');if(e.target!==im){if(!v.classList.contains('z'))lbClose();return}
+  if(v.classList.contains('z')){v.classList.remove('z');im.style.width='';return}
+  const r=im.getBoundingClientRect(),fx=(e.clientX-r.left)/r.width,fy=(e.clientY-r.top)/r.height;
+  const zw=Math.max(im.naturalWidth,r.width*2.5);   /* real pixels, or 2.5x for small photos */
+  v.classList.add('z');im.style.width=zw+'px';
+  const zh=zw*im.naturalHeight/im.naturalWidth;
+  v.scrollLeft=fx*zw-v.clientWidth/2;v.scrollTop=fy*zh-v.clientHeight/2;
+});
+/* drag to pan with mouse when zoomed */
+{let d=null;const v=$('lbV');
+ v.addEventListener('mousedown',e=>{if(v.classList.contains('z')&&e.button===0){d={x:e.clientX,y:e.clientY,l:v.scrollLeft,t:v.scrollTop,m:false};e.preventDefault()}});
+ window.addEventListener('mousemove',e=>{if(!d)return;const dx=e.clientX-d.x,dy=e.clientY-d.y;if(Math.abs(dx)+Math.abs(dy)>4)d.m=true;v.scrollLeft=d.l-dx;v.scrollTop=d.t-dy});
+ window.addEventListener('mouseup',()=>{if(d&&d.m){const stop=ev=>{ev.stopPropagation();v.removeEventListener('click',stop,true)};v.addEventListener('click',stop,true)}d=null});}
+$('lbX').addEventListener('click',lbClose);
+$('lbP').addEventListener('click',()=>lbGo(lbIdx-1));
+$('lbN').addEventListener('click',()=>lbGo(lbIdx+1));
 $('refBtn').addEventListener('click',()=>load());
 
 /* ---------- setup (only when API_URL above is empty) ---------- */
@@ -301,15 +337,19 @@ $('ed').addEventListener('drop',e=>{e.preventDefault();addFiles(e.dataTransfer.f
 $('ed').addEventListener('paste',e=>{const fs=[...(e.clipboardData?.files||[])];if(fs.length){e.preventDefault();addFiles(fs)}});
 $('eCancel').addEventListener('click',()=>{if(!busy)closeEd()});
 $('addBtn').addEventListener('click',()=>openEd(null));
-document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;$('lb').classList.remove('show');$('cf').classList.remove('show');if($('ed').classList.contains('show')&&!busy)closeEd()});
+document.addEventListener('keydown',e=>{
+  if($('lb').classList.contains('show')&&(e.key==='ArrowLeft'||e.key==='ArrowRight')&&lbList.length>1){lbGo(lbIdx+(e.key==='ArrowRight'?1:-1));return}
+  if(e.key!=='Escape')return;lbClose();$('cf').classList.remove('show');if($('ed').classList.contains('show')&&!busy)closeEd()});
 
+/* uploads keep up to 3000 px on the long side, JPEG quality 92 — enough to read labels and texture */
+const MAX_SIDE=3000;
 async function toDataUrl(f){
   let src;try{src=await createImageBitmap(f)}catch{src=null}
   if(!src)return await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsDataURL(f)});
-  const k=Math.min(1,1400/Math.max(src.width,src.height)),c=document.createElement('canvas');
+  const k=Math.min(1,MAX_SIDE/Math.max(src.width,src.height)),c=document.createElement('canvas');
   c.width=Math.round(src.width*k);c.height=Math.round(src.height*k);
   const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(src,0,0,c.width,c.height);
-  return c.toDataURL('image/jpeg',.86);
+  return c.toDataURL('image/jpeg',.92);
 }
 
 $('edF').addEventListener('submit',async e=>{
